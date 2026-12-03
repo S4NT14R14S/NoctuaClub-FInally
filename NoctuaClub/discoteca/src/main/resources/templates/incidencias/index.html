@@ -1,0 +1,127 @@
+
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/comunes :: head('Incidencias')}"></head>
+<body>
+
+<header th:replace="~{fragments/comunes :: barra('incidencias')}"></header>
+
+<main class="contenido">
+    <div th:replace="~{fragments/comunes :: mensajes}"></div>
+
+    <div class="encabezado">
+        <div>
+            <span class="antetitulo">Seguridad</span>
+            <h1>Incidencias</h1>
+            <p>Registra novedades del turno y permite a administración revisar su atención.</p>
+        </div>
+    </div>
+
+    <!-- Registro exclusivo para SEGURIDAD -->
+    <div class="panel-vidrio mb-3"
+         th:if="${session.usuarioSesion.rol.name() == 'SEGURIDAD'}">
+
+        <h2>Nueva incidencia</h2>
+
+        <p th:if="${turnoActivo == null}" class="aviso info">
+            No existe turno abierto; solicita al administrador que lo abra.
+        </p>
+
+        <form th:if="${turnoActivo != null}"
+              th:action="@{/incidencias/registrar}"
+              method="post"
+              class="row g-3">
+
+            <input type="hidden" name="_csrf" th:value="${session.tokenCsrf}">
+
+            <div class="col-md-3">
+                <label class="form-label">Gravedad</label>
+                <select class="form-select" name="gravedad" required>
+                    <option th:each="g : ${gravedades}"
+                            th:value="${g}"
+                            th:text="${g.etiqueta}">
+                    </option>
+                </select>
+            </div>
+
+            <div class="col-md-7">
+                <label class="form-label">Descripción</label>
+                <textarea class="form-control"
+                          name="descripcion"
+                          maxlength="400"
+                          rows="2"
+                          required></textarea>
+            </div>
+
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-neon w-100">
+                    Registrar
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Tabla de incidencias -->
+    <div class="tabla-envoltura">
+        <table class="tabla-neon">
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Turno</th>
+                    <th>Gravedad</th>
+                    <th>Descripción</th>
+                    <th>Registrada por</th>
+                    <th>Estado</th>
+                    <th th:if="${puedeRevisar}">Revisión</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                <tr th:each="i : ${incidencias}">
+                    <td th:text="${#temporals.format(i.fechaHora, 'dd/MM/yyyy HH:mm')}"></td>
+
+                    <td th:text="${i.turno == null ? 'Sin turno' : '#' + i.turno.id}"></td>
+
+                    <td th:text="${i.gravedad.etiqueta}"></td>
+
+                    <td th:text="${i.descripcion}"></td>
+
+                    <td th:text="${i.usuario.nombre}"></td>
+
+                    <td th:text="${i.estado.etiqueta}"></td>
+
+                    <td th:if="${puedeRevisar}">
+                        <form th:if="${i.estado.name() == 'ABIERTA'}"
+                              th:action="@{/incidencias/{id}/revisar(id=${i.id})}"
+                              method="post">
+
+                            <input type="hidden"
+                                   name="_csrf"
+                                   th:value="${session.tokenCsrf}">
+
+                            <button type="submit" class="btn btn-contorno btn-sm">
+                                Marcar revisada
+                            </button>
+                        </form>
+
+                        <span th:if="${i.estado.name() == 'REVISADA'}">
+                            <span th:text="${i.revisadaPor != null ? i.revisadaPor.nombre : 'Revisada'}"></span>
+                        </span>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="vacio" th:if="${#lists.isEmpty(incidencias)}">
+        No hay incidencias registradas.
+    </div>
+
+</main>
+
+<footer th:replace="~{fragments/comunes :: pie}"></footer>
+
+<th:block th:replace="~{fragments/comunes :: scripts}"></th:block>
+
+</body>
+</html>
